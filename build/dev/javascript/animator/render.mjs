@@ -1,5 +1,4 @@
 //# sourceMappingURL=render.mjs.map
-import * as $int from "../gleam_stdlib/gleam/int.mjs";
 import {
   setDrawing as set_drawing,
   setSpeed as set_speed,
@@ -11,7 +10,7 @@ import {
   CustomType as $CustomType,
 } from "./gleam.mjs";
 import * as $shape from "./shape.mjs";
-import { ColorLine, Line } from "./shape.mjs";
+import { Line } from "./shape.mjs";
 
 export { reset_clock, set_drawing, set_speed };
 
@@ -40,40 +39,17 @@ export const RenderPath$RenderPath$end = (value) => value.end;
 export const RenderPath$RenderPath$4 = (value) => value.end;
 
 /**
- * The colour with this hue (degrees round the colour wheel: 0 is red, 120 is
- * green, 240 is blue) that lines are drawn in. Every hue gets the same
- * saturation and lightness, which shows up well on the dark canvas.
- */
-export function hue_color(hue) {
-  return ("hsl(" + $int.to_string(hue)) + ", 85%, 65%)";
-}
-
-/**
- * The path as the canvas draws it. A Line is drawn in color, and a ColorLine in
- * its own colour whatever color is.
+ * The path as the canvas draws it, in the given CSS colour.
  */
 export function render_path(path, color) {
   let $ = path.shape;
-  if ($ instanceof Line) {
-    let a = $.start;
-    let b = $.end;
-    return new RenderPath(
-      listPrepend(a, listPrepend(b, $List$Empty$const)),
-      path.thickness,
-      color,
-      path.start,
-      path.end,
-    );
-  } else {
-    let a = $.start;
-    let b = $.end;
-    let hue = $.color;
-    return new RenderPath(
-      listPrepend(a, listPrepend(b, $List$Empty$const)),
-      path.thickness,
-      hue_color(hue),
-      path.start,
-      path.end,
-    );
-  }
+  let a = $.start;
+  let b = $.end;
+  return new RenderPath(
+    listPrepend(a, listPrepend(b, $List$Empty$const)),
+    path.thickness,
+    color,
+    path.start,
+    path.end,
+  );
 }

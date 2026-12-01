@@ -29,30 +29,38 @@ import {
   prepend as listPrepend,
   CustomType as $CustomType,
   makeError,
+  isEqual,
 } from "./gleam.mjs";
 import * as $parser from "./parser.mjs";
 import * as $render from "./render.mjs";
 import * as $shape from "./shape.mjs";
-import { ColorLine, Line } from "./shape.mjs";
+import * as $themes from "./themes.mjs";
 
 const FILEPATH = "src\\app.gleam";
 
 export class LineColor extends $CustomType {
-  constructor(hue, saved) {
+  constructor(hue, saturation, lightness, saved) {
     super();
     this.hue = hue;
+    this.saturation = saturation;
+    this.lightness = lightness;
     this.saved = saved;
   }
 }
-export const LineColor$LineColor = (hue, saved) => new LineColor(hue, saved);
+export const LineColor$LineColor = (hue, saturation, lightness, saved) =>
+  new LineColor(hue, saturation, lightness, saved);
 export const LineColor$isLineColor = (value) => value instanceof LineColor;
 export const LineColor$LineColor$hue = (value) => value.hue;
 export const LineColor$LineColor$0 = (value) => value.hue;
+export const LineColor$LineColor$saturation = (value) => value.saturation;
+export const LineColor$LineColor$1 = (value) => value.saturation;
+export const LineColor$LineColor$lightness = (value) => value.lightness;
+export const LineColor$LineColor$2 = (value) => value.lightness;
 export const LineColor$LineColor$saved = (value) => value.saved;
-export const LineColor$LineColor$1 = (value) => value.saved;
+export const LineColor$LineColor$3 = (value) => value.saved;
 
 export class Model extends $CustomType {
-  constructor(source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused) {
+  constructor(source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note) {
     super();
     this.source = source;
     this.code_open = code_open;
@@ -66,9 +74,12 @@ export class Model extends $CustomType {
     this.colors = colors;
     this.paths = paths;
     this.paused = paused;
+    this.welcome = welcome;
+    this.theme = theme;
+    this.theme_note = theme_note;
   }
 }
-export const Model$Model = (source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused) =>
+export const Model$Model = (source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note) =>
   new Model(source,
   code_open,
   error,
@@ -80,7 +91,10 @@ export const Model$Model = (source, code_open, error, shape_slider, speed, drawi
   notice,
   colors,
   paths,
-  paused);
+  paused,
+  welcome,
+  theme,
+  theme_note);
 export const Model$isModel = (value) => value instanceof Model;
 export const Model$Model$source = (value) => value.source;
 export const Model$Model$0 = (value) => value.source;
@@ -106,6 +120,12 @@ export const Model$Model$paths = (value) => value.paths;
 export const Model$Model$10 = (value) => value.paths;
 export const Model$Model$paused = (value) => value.paused;
 export const Model$Model$11 = (value) => value.paused;
+export const Model$Model$welcome = (value) => value.welcome;
+export const Model$Model$12 = (value) => value.welcome;
+export const Model$Model$theme = (value) => value.theme;
+export const Model$Model$13 = (value) => value.theme;
+export const Model$Model$theme_note = (value) => value.theme_note;
+export const Model$Model$14 = (value) => value.theme_note;
 
 export class SetCode extends $CustomType {
   constructor($0) {
@@ -184,6 +204,31 @@ export const Msg$RandomColor = ($0) => new RandomColor($0);
 export const Msg$isRandomColor = (value) => value instanceof RandomColor;
 export const Msg$RandomColor$0 = (value) => value[0];
 
+export class SetTheme extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const Msg$SetTheme = ($0) => new SetTheme($0);
+export const Msg$isSetTheme = (value) => value instanceof SetTheme;
+export const Msg$SetTheme$0 = (value) => value[0];
+
+export class ApplyTheme extends $CustomType {}
+export const Msg$ApplyTheme$const = new ApplyTheme();
+export const Msg$ApplyTheme = () => Msg$ApplyTheme$const;
+export const Msg$isApplyTheme = (value) => value instanceof ApplyTheme;
+
+export class StartTutorial extends $CustomType {}
+export const Msg$StartTutorial$const = new StartTutorial();
+export const Msg$StartTutorial = () => Msg$StartTutorial$const;
+export const Msg$isStartTutorial = (value) => value instanceof StartTutorial;
+
+export class SkipTutorial extends $CustomType {}
+export const Msg$SkipTutorial$const = new SkipTutorial();
+export const Msg$SkipTutorial = () => Msg$SkipTutorial$const;
+export const Msg$isSkipTutorial = (value) => value instanceof SkipTutorial;
+
 export class Play extends $CustomType {}
 export const Msg$Play$const = new Play();
 export const Msg$Play = () => Msg$Play$const;
@@ -205,11 +250,12 @@ export const Msg$ToggleCode = () => Msg$ToggleCode$const;
 export const Msg$isToggleCode = (value) => value instanceof ToggleCode;
 
 class Saved extends $CustomType {
-  constructor(open, drawings, colors) {
+  constructor(open, drawings, colors, welcomed) {
     super();
     this.open = open;
     this.drawings = drawings;
     this.colors = colors;
+    this.welcomed = welcomed;
   }
 }
 
@@ -219,15 +265,27 @@ const OnError$KeepDrawing$const = new KeepDrawing();
 class ClearCanvas extends $CustomType {}
 const OnError$ClearCanvas$const = new ClearCanvas();
 
+const plain_lightness = 65;
+
+const plain_saturation = 85;
+
 const default_code = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n";
 
-const tutorial_name = "tutorial";
+const tutorial_name = $examples.tutorial_name;
 
 const default_colors = /* @__PURE__ */ listPrepend(
-  /* @__PURE__ */ new LineColor(0, false),
+  /* @__PURE__ */ new LineColor(0, plain_saturation, plain_lightness, false),
   listPrepend(
-    /* @__PURE__ */ new LineColor(120, false),
-    listPrepend(/* @__PURE__ */ new LineColor(240, false), $List$Empty$const),
+    /* @__PURE__ */ new LineColor(120, plain_saturation, plain_lightness, false),
+    listPrepend(
+      /* @__PURE__ */ new LineColor(
+        240,
+        plain_saturation,
+        plain_lightness,
+        false,
+      ),
+      $List$Empty$const,
+    ),
   ),
 );
 
@@ -257,7 +315,7 @@ export const include_app_in_gallery = false;
 /**
  * A link to your video from Problem 14, which anyone with the link can watch.
  */
-export const video_url = "";
+export const video_url = "https://drive.google.com/file/d/1XcQI2V_J5W9FMKeOVgxp6DOwxtS-eYO8/view?usp=sharing";
 
 /**
  * Set to True if you would like your video included in the course gallery.
@@ -267,25 +325,23 @@ export const include_video_in_gallery = false;
 function color_at(colors, index) {
   let _pipe = $list.drop(colors, index);
   let _pipe$1 = $list.first(_pipe);
-  return $result.unwrap(_pipe$1, new LineColor(0, false));
+  return $result.unwrap(
+    _pipe$1,
+    new LineColor(0, plain_saturation, plain_lightness, false),
+  );
+}
+
+function css_color(color) {
+  return $themes.css([color.hue, color.saturation, color.lightness]);
 }
 
 function color_paths(paths, colors) {
-  let $ = $list.map_fold(
+  return $list.index_map(
     paths,
-    0,
-    (lines, path) => {
-      let $1 = path.shape;
-      if ($1 instanceof Line) {
-        let color = $render.hue_color(color_at(colors, lines % 3).hue);
-        return [lines + 1, $render.render_path(path, color)];
-      } else {
-        return [lines, $render.render_path(path, "")];
-      }
+    (path, index) => {
+      return $render.render_path(path, css_color(color_at(colors, index % 3)));
     },
   );
-  let rendered = $[1];
-  return rendered;
 }
 
 function random_hue(loop$taken, loop$tries) {
@@ -324,7 +380,10 @@ function randomize(colors) {
         return [taken, color];
       } else {
         let hue = random_hue(taken, 20);
-        return [listPrepend(hue, taken), new LineColor(hue, false)];
+        return [
+          listPrepend(hue, taken),
+          new LineColor(hue, plain_saturation, plain_lightness, false),
+        ];
       }
     },
   );
@@ -362,6 +421,9 @@ function run(model, on_error) {
         colors,
         paths,
         model.paused,
+        model.welcome,
+        model.theme,
+        model.theme_note,
       ),
       $effect.from(
         (_) => {
@@ -393,6 +455,9 @@ function run(model, on_error) {
         model.colors,
         paths,
         model.paused,
+        model.welcome,
+        model.theme,
+        model.theme_note,
       ),
       $effect.from(
         (_) => {
@@ -423,6 +488,9 @@ function open(model, name, source) {
       model.colors,
       model.paths,
       model.paused,
+      model.welcome,
+      model.theme,
+      model.theme_note,
     ),
     OnError$ClearCanvas$const,
   );
@@ -437,6 +505,105 @@ function open(model, name, source) {
       ),
     ),
   ];
+}
+
+function decode_colors(line) {
+  let colors = $list.try_map(
+    $string.split(line, ", "),
+    (part) => {
+      return $result.try$(
+        (() => {
+          let $ = $list.reverse($string.split(part, " "));
+          if ($ instanceof $Empty) {
+            return new Error(undefined);
+          } else {
+            let $1 = $.head;
+            if ($1 === "saved") {
+              let numbers = $.tail;
+              return new Ok([numbers, true]);
+            } else if ($1 === "random") {
+              let numbers = $.tail;
+              return new Ok([numbers, false]);
+            } else {
+              return new Error(undefined);
+            }
+          }
+        })(),
+        (_use0) => {
+          let numbers = _use0[0];
+          let saved = _use0[1];
+          return $result.try$(
+            $list.try_map($list.reverse(numbers), $int.parse),
+            (numbers) => {
+              if (numbers instanceof $Empty) {
+                return new Error(undefined);
+              } else {
+                let $ = numbers.tail;
+                if ($ instanceof $Empty) {
+                  let hue = numbers.head;
+                  if ((hue >= 0) && (hue <= 360)) {
+                    return new Ok(
+                      new LineColor(
+                        hue,
+                        plain_saturation,
+                        plain_lightness,
+                        saved,
+                      ),
+                    );
+                  } else {
+                    return new Error(undefined);
+                  }
+                } else {
+                  let $1 = $.tail;
+                  if ($1 instanceof $Empty) {
+                    return new Error(undefined);
+                  } else if ($1.tail instanceof $Empty) {
+                    let hue = numbers.head;
+                    let saturation = $.head;
+                    let lightness = $1.head;
+                    if (
+                      (((((hue >= 0) && (hue <= 360)) && (saturation >= 0)) && (saturation <= 100)) && (lightness >= 0)) && (lightness <= 100)
+                    ) {
+                      return new Ok(
+                        new LineColor(hue, saturation, lightness, saved),
+                      );
+                    } else {
+                      return new Error(undefined);
+                    }
+                  } else {
+                    return new Error(undefined);
+                  }
+                }
+              }
+            },
+          );
+        },
+      );
+    },
+  );
+  if (colors instanceof Ok) {
+    let $ = colors[0];
+    if ($ instanceof $Empty) {
+      return default_colors;
+    } else {
+      let $1 = $.tail;
+      if ($1 instanceof $Empty) {
+        return default_colors;
+      } else {
+        let $2 = $1.tail;
+        if ($2 instanceof $Empty) {
+          return default_colors;
+        } else if ($2.tail instanceof $Empty) {
+          let colors$1 = $;
+          return colors$1;
+        } else {
+          return default_colors;
+        }
+      }
+    }
+  } else {
+    return default_colors;
+  }
 }
 
 function decode_drawings(text, read) {
@@ -502,58 +669,27 @@ function decode_drawings(text, read) {
   }
 }
 
-function decode_colors(line) {
-  let colors = $list.try_map(
-    $string.split(line, ", "),
-    (part) => {
-      return $result.try$(
-        $string.split_once(part, " "),
-        (_use0) => {
-          let hue = _use0[0];
-          let mode = _use0[1];
-          return $result.try$(
-            $int.parse(hue),
-            (hue) => {
-              let $ = (hue >= 0) && (hue <= 360);
-              if ($) {
-                if (mode === "saved") {
-                  return new Ok(new LineColor(hue, true));
-                } else if (mode === "random") {
-                  return new Ok(new LineColor(hue, false));
-                } else {
-                  return new Error(undefined);
-                }
-              } else {
-                return new Error(undefined);
-              }
-            },
-          );
-        },
-      );
-    },
-  );
-  if (colors instanceof Ok) {
-    let $ = colors[0];
-    if ($ instanceof $Empty) {
-      return default_colors;
-    } else {
-      let $1 = $.tail;
-      if ($1 instanceof $Empty) {
-        return default_colors;
+function decode_fields(loop$text, loop$fields) {
+  while (true) {
+    let text = loop$text;
+    let fields = loop$fields;
+    let $ = $string.split_once(text, "\n");
+    if (text.startsWith("drawing: ")) {
+      return [fields, text];
+    } else if ($ instanceof Ok) {
+      let line = $[0][0];
+      let rest = $[0][1];
+      let $1 = $string.split_once(line, ": ");
+      if ($1 instanceof Ok) {
+        let field = $1[0];
+        loop$text = rest;
+        loop$fields = listPrepend(field, fields);
       } else {
-        let $2 = $1.tail;
-        if ($2 instanceof $Empty) {
-          return default_colors;
-        } else if ($2.tail instanceof $Empty) {
-          let colors$1 = $;
-          return colors$1;
-        } else {
-          return default_colors;
-        }
+        return [fields, text];
       }
+    } else {
+      return [fields, text];
     }
-  } else {
-    return default_colors;
   }
 }
 
@@ -563,92 +699,91 @@ function decode_saved(text) {
     (_use0) => {
       let header = _use0[0];
       let rest = _use0[1];
-      return $result.try$(
-        $string.split_once(rest, "\n"),
-        (_use0) => {
-          let open_line = _use0[0];
-          let rest$1 = _use0[1];
-          let _block;
-          if (rest$1.startsWith("colors: ")) {
-            let after = rest$1.slice(8);
-            let $1 = $string.split_once(after, "\n");
-            if ($1 instanceof Ok) {
-              let line = $1[0][0];
-              let rest$2 = $1[0][1];
-              _block = [decode_colors(line), rest$2];
+      let $ = decode_fields(rest, $List$Empty$const);
+      let fields = $[0];
+      let rest$1 = $[1];
+      let $1 = header === storage_header;
+      let $2 = $list.key_find(fields, "open");
+      if ($1 && $2 instanceof Ok) {
+        let open$1 = $2[0];
+        return $result.map(
+          decode_drawings(rest$1, $List$Empty$const),
+          (drawings) => {
+            let _block;
+            let $3 = $list.key_find(fields, "colors");
+            if ($3 instanceof Ok) {
+              let line = $3[0];
+              _block = decode_colors(line);
             } else {
-              _block = [default_colors, rest$1];
+              _block = default_colors;
             }
-          } else {
-            _block = [default_colors, rest$1];
-          }
-          let $ = _block;
-          let colors = $[0];
-          let rest$2 = $[1];
-          let $1 = header === storage_header;
-          if ($1 && open_line.startsWith("open: ")) {
-            let open$1 = open_line.slice(6);
-            return $result.map(
-              decode_drawings(rest$2, $List$Empty$const),
-              (drawings) => { return new Saved(open$1, drawings, colors); },
+            let colors = _block;
+            return new Saved(
+              open$1,
+              drawings,
+              colors,
+              isEqual($list.key_find(fields, "welcome"), new Ok("seen")),
             );
-          } else {
-            return new Error(undefined);
-          }
-        },
-      );
+          },
+        );
+      } else {
+        return new Error(undefined);
+      }
     },
   );
 }
 
 export function init(_) {
   let _block;
-  let $1 = $result.try$($data.storage_get(storage_key), decode_saved);
-  if ($1 instanceof Ok) {
-    let name = $1[0].open;
-    let drawings = $1[0].drawings;
-    let colors = $1[0].colors;
-    _block = [name, drawings, colors];
-  } else {
-    _block = ["", $List$Empty$const, default_colors];
-  }
+  let _pipe = $result.try$($data.storage_get(storage_key), decode_saved);
+  _block = $result.unwrap(
+    _pipe,
+    new Saved("", $List$Empty$const, default_colors, false),
+  );
   let $ = _block;
-  let name = $[0];
-  let drawings = $[1];
-  let colors = $[2];
-  let drawings$1 = $list.append(
+  let name = $.open;
+  let drawings = $.drawings;
+  let colors = $.colors;
+  let welcomed = $.welcomed;
+  let drawings$1 = $list.filter(
     drawings,
+    (entry) => {
+      return !($string.contains(entry[1], "ColorLine") && ((entry[0] === tutorial_name) || (entry[0] === "rainbow")));
+    },
+  );
+  let drawings$2 = $list.append(
+    drawings$1,
     $list.filter(
       $examples.all,
       (example) => {
-        return $result.is_error($list.key_find(drawings, example[0]));
+        return $result.is_error($list.key_find(drawings$1, example[0]));
       },
     ),
   );
   let _block$1;
-  let $2 = $list.key_pop(drawings$1, tutorial_name);
-  if ($2 instanceof Ok) {
-    let source = $2[0][0];
-    let rest = $2[0][1];
+  let $1 = $list.key_pop(drawings$2, tutorial_name);
+  if ($1 instanceof Ok) {
+    let source = $1[0][0];
+    let rest = $1[0][1];
     _block$1 = listPrepend([tutorial_name, source], rest);
   } else {
-    _block$1 = drawings$1;
+    _block$1 = drawings$2;
   }
-  let drawings$2 = _block$1;
+  let drawings$3 = _block$1;
   let _block$2;
-  let $4 = $list.key_find(drawings$2, name);
-  if ($4 instanceof Ok) {
-    let source = $4[0];
+  let $3 = $list.key_find(drawings$3, name);
+  if ($3 instanceof Ok) {
+    let source = $3[0];
     _block$2 = [name, source];
-  } else if (drawings$2 instanceof $Empty) {
+  } else if (drawings$3 instanceof $Empty) {
     _block$2 = ["untitled", default_code];
   } else {
-    let first = drawings$2.head;
+    let first = drawings$3.head;
     _block$2 = first;
   }
-  let $3 = _block$2;
-  let name$1 = $3[0];
-  let source = $3[1];
+  let $2 = _block$2;
+  let name$1 = $2[0];
+  let source = $2[1];
   return open(
     new Model(
       "",
@@ -656,13 +791,16 @@ export function init(_) {
       Option$None$const,
       50,
       1.0,
-      $list.key_set(drawings$2, name$1, source),
+      $list.key_set(drawings$3, name$1, source),
       "",
       0,
       Option$None$const,
       colors,
       $List$Empty$const,
       false,
+      !welcomed,
+      "",
+      "",
     ),
     name$1,
     source,
@@ -673,14 +811,29 @@ function encode_saved(saved) {
   let colors = $list.map(
     saved.colors,
     (color) => {
-      return $int.to_string(color.hue) + (() => {
-        let $ = color.saved;
-        if ($) {
-          return " saved";
-        } else {
-          return " random";
-        }
-      })();
+      return $string.join(
+        listPrepend(
+          $int.to_string(color.hue),
+          listPrepend(
+            $int.to_string(color.saturation),
+            listPrepend(
+              $int.to_string(color.lightness),
+              listPrepend(
+                (() => {
+                  let $ = color.saved;
+                  if ($) {
+                    return "saved";
+                  } else {
+                    return "random";
+                  }
+                })(),
+                $List$Empty$const,
+              ),
+            ),
+          ),
+        ),
+        " ",
+      );
     },
   );
   let entries = $list.map(
@@ -692,15 +845,22 @@ function encode_saved(saved) {
       return ((((("drawing: " + name) + "\nbytes: ") + size) + "\n") + code) + "\n";
     },
   );
-  return (((((storage_header + "\nopen: ") + saved.open) + "\ncolors: ") + $string.join(
+  return ((((((storage_header + "\nopen: ") + saved.open) + "\ncolors: ") + $string.join(
     colors,
     ", ",
-  )) + "\n") + $string.concat(entries);
+  )) + (() => {
+    let $ = saved.welcomed;
+    if ($) {
+      return "\nwelcome: seen";
+    } else {
+      return "";
+    }
+  })()) + "\n") + $string.concat(entries);
 }
 
 function save(model) {
   let text = encode_saved(
-    new Saved(model.drawing, model.drawings, model.colors),
+    new Saved(model.drawing, model.drawings, model.colors, !model.welcome),
   );
   return $effect.from((_) => { return $data.storage_set(storage_key, text); });
 }
@@ -729,6 +889,11 @@ function with_speed(model) {
   return [model, $effect.from((_) => { return $render.set_speed(rate); })];
 }
 
+function recolor(model) {
+  let paths = color_paths(model.paths, model.colors);
+  return $effect.from((_) => { return $render.set_drawing(paths); });
+}
+
 function set_color(colors, index, color) {
   return $list.index_map(
     colors,
@@ -741,11 +906,6 @@ function set_color(colors, index, color) {
       }
     },
   );
-}
-
-function recolor(model) {
-  let paths = color_paths(model.paths, model.colors);
-  return $effect.from((_) => { return $render.set_drawing(paths); });
 }
 
 function parse_speed(text) {
@@ -775,6 +935,9 @@ export function update(model, msg) {
         model.colors,
         model.paths,
         model.paused,
+        model.welcome,
+        model.theme,
+        model.theme_note,
       ),
       OnError$KeepDrawing$const,
     );
@@ -803,6 +966,9 @@ export function update(model, msg) {
           model.colors,
           model.paths,
           model.paused,
+          model.welcome,
+          model.theme,
+          model.theme_note,
         ),
         $effect.from(
           (dispatch) => {
@@ -844,6 +1010,9 @@ export function update(model, msg) {
           model.colors,
           model.paths,
           model.paused,
+          model.welcome,
+          model.theme,
+          model.theme_note,
         ),
         name$1,
         source,
@@ -866,6 +1035,9 @@ export function update(model, msg) {
           model.colors,
           model.paths,
           model.paused,
+          model.welcome,
+          model.theme,
+          model.theme_note,
         ),
         name$1,
         new_drawing_code,
@@ -886,6 +1058,9 @@ export function update(model, msg) {
         model.colors,
         model.paths,
         model.paused,
+        model.welcome,
+        model.theme,
+        model.theme_note,
       ),
       $effect.none(),
     ];
@@ -912,6 +1087,9 @@ export function update(model, msg) {
             model.colors,
             model.paths,
             model.paused,
+            model.welcome,
+            model.theme,
+            model.theme_note,
           ),
           OnError$KeepDrawing$const,
         );
@@ -938,6 +1116,9 @@ export function update(model, msg) {
           model.colors,
           model.paths,
           model.paused,
+          model.welcome,
+          model.theme,
+          model.theme_note,
         ),
       );
     } else {
@@ -951,7 +1132,19 @@ export function update(model, msg) {
     if ($ instanceof Ok) {
       let hue = $[0];
       if (((hue !== current.hue) || !current.saved)) {
-        let colors = set_color(model.colors, index, new LineColor(hue, true));
+        let _block;
+        let $1 = current.saturation < 30;
+        if ($1) {
+          _block = new LineColor(hue, plain_saturation, plain_lightness, true);
+        } else {
+          _block = new LineColor(
+            hue,
+            current.saturation,
+            current.lightness,
+            true,
+          );
+        }
+        let color = _block;
         let model$1 = new Model(
           model.source,
           model.code_open,
@@ -962,9 +1155,12 @@ export function update(model, msg) {
           model.drawing,
           model.new_picks,
           model.notice,
-          colors,
+          set_color(model.colors, index, color),
           model.paths,
           model.paused,
+          model.welcome,
+          model.theme,
+          model.theme_note,
         );
         return [
           model$1,
@@ -987,7 +1183,7 @@ export function update(model, msg) {
     let colors = set_color(
       model.colors,
       index,
-      new LineColor(current.hue, false),
+      new LineColor(current.hue, current.saturation, current.lightness, false),
     );
     let model$1 = new Model(
       model.source,
@@ -1002,6 +1198,123 @@ export function update(model, msg) {
       colors,
       model.paths,
       model.paused,
+      model.welcome,
+      model.theme,
+      model.theme_note,
+    );
+    return [model$1, save(model$1)];
+  } else if (msg instanceof SetTheme) {
+    let text = msg[0];
+    return [
+      new Model(
+        model.source,
+        model.code_open,
+        model.error,
+        model.shape_slider,
+        model.speed,
+        model.drawings,
+        model.drawing,
+        model.new_picks,
+        model.notice,
+        model.colors,
+        model.paths,
+        model.paused,
+        model.welcome,
+        text,
+        model.theme_note,
+      ),
+      $effect.none(),
+    ];
+  } else if (msg instanceof ApplyTheme) {
+    let $ = $string.trim(model.theme);
+    if ($ === "") {
+      return [model, $effect.none()];
+    } else {
+      let description = $;
+      let $1 = $themes.colors_for(description);
+      let name = $1[0];
+      let colors = $1[1];
+      let _block;
+      if (name === "") {
+        _block = "no theme matched, so these come from your words";
+      } else {
+        _block = name + " colors";
+      }
+      let note = _block;
+      let colors$1 = $list.map(
+        colors,
+        (color) => { return new LineColor(color[0], color[1], color[2], true); },
+      );
+      let model$1 = new Model(
+        model.source,
+        model.code_open,
+        model.error,
+        model.shape_slider,
+        model.speed,
+        model.drawings,
+        model.drawing,
+        model.new_picks,
+        model.notice,
+        colors$1,
+        model.paths,
+        model.paused,
+        model.welcome,
+        model.theme,
+        note,
+      );
+      return [
+        model$1,
+        $effect.batch(
+          listPrepend(
+            recolor(model$1),
+            listPrepend(save(model$1), $List$Empty$const),
+          ),
+        ),
+      ];
+    }
+  } else if (msg instanceof StartTutorial) {
+    let model$1 = new Model(
+      model.source,
+      model.code_open,
+      model.error,
+      model.shape_slider,
+      model.speed,
+      model.drawings,
+      model.drawing,
+      model.new_picks,
+      model.notice,
+      model.colors,
+      model.paths,
+      model.paused,
+      false,
+      model.theme,
+      model.theme_note,
+    );
+    let $ = model$1.drawing === tutorial_name;
+    let $1 = $list.key_find(model$1.drawings, tutorial_name);
+    if (!$ && $1 instanceof Ok) {
+      let source = $1[0];
+      return open_and_save(model$1, tutorial_name, source);
+    } else {
+      return [model$1, save(model$1)];
+    }
+  } else if (msg instanceof SkipTutorial) {
+    let model$1 = new Model(
+      model.source,
+      model.code_open,
+      model.error,
+      model.shape_slider,
+      model.speed,
+      model.drawings,
+      model.drawing,
+      model.new_picks,
+      model.notice,
+      model.colors,
+      model.paths,
+      model.paused,
+      false,
+      model.theme,
+      model.theme_note,
     );
     return [model$1, save(model$1)];
   } else if (msg instanceof Play) {
@@ -1019,6 +1332,9 @@ export function update(model, msg) {
         model.colors,
         model.paths,
         false,
+        model.welcome,
+        model.theme,
+        model.theme_note,
       ),
     );
   } else if (msg instanceof Pause) {
@@ -1036,6 +1352,9 @@ export function update(model, msg) {
         model.colors,
         model.paths,
         true,
+        model.welcome,
+        model.theme,
+        model.theme_note,
       ),
     );
   } else if (msg instanceof Reset) {
@@ -1055,6 +1374,9 @@ export function update(model, msg) {
         model.colors,
         model.paths,
         model.paused,
+        model.welcome,
+        model.theme,
+        model.theme_note,
       ),
       $effect.none(),
     ];
@@ -1171,6 +1493,130 @@ function view_notice(model) {
   }
 }
 
+function view_theme(model) {
+  return $html.form(
+    listPrepend(
+      $attr.styles(
+        listPrepend(
+          ["flex-basis", "100%"],
+          listPrepend(
+            ["display", "flex"],
+            listPrepend(
+              ["flex-wrap", "wrap"],
+              listPrepend(
+                ["align-items", "center"],
+                listPrepend(
+                  ["gap", "8px"],
+                  listPrepend(["margin", "0"], $List$Empty$const),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      listPrepend(
+        $event.on_submit((_) => { return Msg$ApplyTheme$const; }),
+        $List$Empty$const,
+      ),
+    ),
+    listPrepend(
+      $html.label(
+        listPrepend($attr.for$("theme-input"), $List$Empty$const),
+        listPrepend($html.text("theme"), $List$Empty$const),
+      ),
+      listPrepend(
+        $html.input(
+          listPrepend(
+            $attr.type_("text"),
+            listPrepend(
+              $attr.id("theme-input"),
+              listPrepend(
+                $attr.attribute("data-test-id", "theme-input"),
+                listPrepend(
+                  $attr.placeholder(
+                    "A feeling or theme for the colors: Cal, Batman, summer vibes…",
+                  ),
+                  listPrepend(
+                    $attr.value(model.theme),
+                    listPrepend(
+                      $attr.styles(
+                        listPrepend(
+                          ["flex", "1"],
+                          listPrepend(
+                            ["min-width", "200px"],
+                            listPrepend(
+                              ["padding", "4px 8px"],
+                              listPrepend(
+                                ["background", "#2a2a4a"],
+                                listPrepend(
+                                  ["color", "#d4c5a0"],
+                                  listPrepend(
+                                    ["border", "1px solid #4a4a8a"],
+                                    listPrepend(
+                                      ["border-radius", "4px"],
+                                      listPrepend(
+                                        ["font-size", "14px"],
+                                        $List$Empty$const,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      listPrepend(
+                        $event.on_input(
+                          (var0) => { return new SetTheme(var0); },
+                        ),
+                        $List$Empty$const,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        listPrepend(
+          $html.button(
+            listPrepend(
+              $attr.type_("submit"),
+              listPrepend(
+                $attr.class$("icon-btn"),
+                listPrepend(
+                  $attr.attribute("data-test-id", "theme-apply"),
+                  listPrepend(
+                    $attr.styles(
+                      listPrepend(
+                        ["width", "auto"],
+                        listPrepend(["font-size", "12px"], $List$Empty$const),
+                      ),
+                    ),
+                    $List$Empty$const,
+                  ),
+                ),
+              ),
+            ),
+            listPrepend($html.text("Set colors"), $List$Empty$const),
+          ),
+          listPrepend(
+            $html.span(
+              listPrepend(
+                $attr.attribute("data-test-id", "theme-note"),
+                listPrepend($attr.style("font-size", "12px"), $List$Empty$const),
+              ),
+              listPrepend($html.text(model.theme_note), $List$Empty$const),
+            ),
+            $List$Empty$const,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 function view_color(color, index) {
   let number = $int.to_string(index + 1);
   return $html.div(
@@ -1209,7 +1655,7 @@ function view_color(color, index) {
                       listPrepend(
                         ["border-radius", "4px"],
                         listPrepend(
-                          ["background", $render.hue_color(color.hue)],
+                          ["background", css_color(color)],
                           $List$Empty$const,
                         ),
                       ),
@@ -1512,13 +1958,155 @@ function view_controls(model) {
                 ),
                 $list.index_map(model.colors, view_color),
               ),
-              $List$Empty$const,
+              listPrepend(view_theme(model), $List$Empty$const),
             ),
           ),
         ),
       ),
     ),
   );
+}
+
+function view_welcome(model) {
+  let $ = model.welcome;
+  if ($) {
+    return $html.div(
+      listPrepend(
+        $attr.role("dialog"),
+        listPrepend(
+          $attr.attribute("aria-label", "Welcome"),
+          listPrepend(
+            $attr.attribute("data-test-id", "welcome"),
+            listPrepend(
+              $attr.styles(
+                toList([
+                  ["position", "absolute"],
+                  ["top", "50%"],
+                  ["left", "50%"],
+                  ["transform", "translate(-50%, -50%)"],
+                  ["z-index", "6"],
+                  ["box-sizing", "border-box"],
+                  ["width", "min(440px, calc(100% - 32px))"],
+                  ["max-height", "calc(100% - 24px)"],
+                  ["overflow", "auto"],
+                  ["display", "flex"],
+                  ["flex-direction", "column"],
+                  ["gap", "10px"],
+                  ["padding", "18px 20px"],
+                  ["background", "#1a1a3e"],
+                  ["border", "1px solid #4a4a8a"],
+                  ["border-radius", "8px"],
+                  ["box-shadow", "0 8px 30px rgba(0, 0, 0, 0.6)"],
+                  ["line-height", "1.45"],
+                  ["font-size", "14px"],
+                ]),
+              ),
+              $List$Empty$const,
+            ),
+          ),
+        ),
+      ),
+      listPrepend(
+        $html.strong(
+          listPrepend($attr.style("font-size", "17px"), $List$Empty$const),
+          listPrepend($html.text("Welcome to Animator"), $List$Empty$const),
+        ),
+        listPrepend(
+          $html.span(
+            $List$Empty$const,
+            listPrepend(
+              $html.text(
+                ("This site turns code into animated line drawings. You write a " + "function named draw on the left, and the picture it ") + "describes is drawn on the right, changing as you type.",
+              ),
+              $List$Empty$const,
+            ),
+          ),
+          listPrepend(
+            $html.span(
+              $List$Empty$const,
+              listPrepend(
+                $html.text(
+                  ("Please do the tutorial first. It is the drawing that is open " + "now, and it teaches the parts of a drawing in five short ") + "steps: change each line marked FILL IN.",
+                ),
+                $List$Empty$const,
+              ),
+            ),
+            listPrepend(
+              $html.div(
+                listPrepend(
+                  $attr.styles(
+                    listPrepend(
+                      ["display", "flex"],
+                      listPrepend(
+                        ["flex-wrap", "wrap"],
+                        listPrepend(
+                          ["justify-content", "flex-end"],
+                          listPrepend(
+                            ["gap", "8px"],
+                            listPrepend(
+                              ["margin-top", "4px"],
+                              $List$Empty$const,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  $List$Empty$const,
+                ),
+                listPrepend(
+                  $html.button(
+                    listPrepend(
+                      $attr.class$("icon-btn"),
+                      listPrepend(
+                        $attr.attribute("data-test-id", "skip-tutorial"),
+                        listPrepend(
+                          $attr.style("width", "auto"),
+                          listPrepend(
+                            $event.on_click(Msg$SkipTutorial$const),
+                            $List$Empty$const,
+                          ),
+                        ),
+                      ),
+                    ),
+                    listPrepend(
+                      $html.text("Skip the tutorial (I'm grading)"),
+                      $List$Empty$const,
+                    ),
+                  ),
+                  listPrepend(
+                    $html.button(
+                      listPrepend(
+                        $attr.class$("icon-btn"),
+                        listPrepend(
+                          $attr.attribute("data-test-id", "start-tutorial"),
+                          listPrepend(
+                            $attr.style("width", "auto"),
+                            listPrepend(
+                              $event.on_click(Msg$StartTutorial$const),
+                              $List$Empty$const,
+                            ),
+                          ),
+                        ),
+                      ),
+                      listPrepend(
+                        $html.text("Start the tutorial"),
+                        $List$Empty$const,
+                      ),
+                    ),
+                    $List$Empty$const,
+                  ),
+                ),
+              ),
+              $List$Empty$const,
+            ),
+          ),
+        ),
+      ),
+    );
+  } else {
+    return $element.none();
+  }
 }
 
 function view_error(model) {
@@ -1611,13 +2199,77 @@ function view_anim(model) {
                 listPrepend($attr.class$("canvas"), $List$Empty$const),
               ),
             ),
-            listPrepend(view_error(model), $List$Empty$const),
+            listPrepend(
+              view_error(model),
+              listPrepend(view_welcome(model), $List$Empty$const),
+            ),
           ),
         ),
       ),
       listPrepend(view_controls(model), $List$Empty$const),
     ),
   );
+}
+
+function view_tutorial_progress(model) {
+  let steps = $list.length($examples.tutorial_blanks);
+  let done = $list.count(
+    $examples.tutorial_blanks,
+    (blank) => { return !$string.contains(model.source, blank); },
+  );
+  let _block;
+  let $1 = done === steps;
+  let $2 = model.error;
+  if ($1) {
+    if ($2 instanceof Some) {
+      _block = [
+        "All the steps are filled in. Fix the error to finish the tutorial.",
+        "#d4c5a0",
+      ];
+    } else {
+      _block = [
+        "Tutorial complete! Open another drawing, or start your own with " + "+ New drawing… in the menu.",
+        "#7ee787",
+      ];
+    }
+  } else {
+    _block = [
+      ((("Tutorial: " + $int.to_string(done)) + " of ") + $int.to_string(steps)) + " steps done. Change each line marked FILL IN.",
+      "#d4c5a0",
+    ];
+  }
+  let $ = _block;
+  let text = $[0];
+  let color = $[1];
+  let $3 = model.drawing === tutorial_name;
+  if ($3) {
+    return $html.div(
+      listPrepend(
+        $attr.attribute("data-test-id", "tutorial-progress"),
+        listPrepend(
+          $attr.styles(
+            listPrepend(
+              ["order", "2"],
+              listPrepend(
+                ["padding", "6px 14px"],
+                listPrepend(
+                  ["border-bottom", "1px solid #3a3a5e"],
+                  listPrepend(
+                    ["font-size", "13px"],
+                    listPrepend(["color", color], $List$Empty$const),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          $List$Empty$const,
+        ),
+      ),
+      listPrepend($html.text(text), $List$Empty$const),
+    );
+  } else {
+    return $element.none();
+  }
 }
 
 function view_drawing_menu(model) {
@@ -1771,8 +2423,11 @@ export function view(model) {
               listPrepend(
                 view_drawing_select(model),
                 listPrepend(
-                  $editor.view_panel(Msg$ToggleCode$const),
-                  $List$Empty$const,
+                  view_tutorial_progress(model),
+                  listPrepend(
+                    $editor.view_panel(Msg$ToggleCode$const),
+                    $List$Empty$const,
+                  ),
                 ),
               ),
             ),
@@ -1796,15 +2451,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      1096,
+      1428,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 36319,
-        end: 36368,
-        pattern_start: 36330,
-        pattern_end: 36335
+        start: 47392,
+        end: 47441,
+        pattern_start: 47403,
+        pattern_end: 47408
       }
     )
   }

@@ -131,16 +131,10 @@ function functions() {
           ),
           listPrepend(
             new RefEntry(
-              "ColorLine(start: Point, end: Point, color: Int)",
-              "a straight-line shape in its own color: a hue from 0 to 360 (0 red, 120 green, 240 blue)",
+              "Path(shape, start: Int, end: Int, thickness: Int)",
+              "draws a shape between times `start` and `end`, in 1/10 s (end <= start draws it instantly)",
             ),
-            listPrepend(
-              new RefEntry(
-                "Path(shape, start: Int, end: Int, thickness: Int)",
-                "draws a shape between times `start` and `end`, in 1/10 s (end <= start draws it instantly)",
-              ),
-              $List$Empty$const,
-            ),
+            $List$Empty$const,
           ),
         ),
       ),

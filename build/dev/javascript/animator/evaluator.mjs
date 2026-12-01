@@ -338,25 +338,16 @@ export const constructors = /* @__PURE__ */ listPrepend(
     ],
     listPrepend(
       [
-        "ColorLine",
+        "Path",
         /* @__PURE__ */ listPrepend(
-          "start",
-          listPrepend("end", listPrepend("color", $List$Empty$const)),
+          "shape",
+          listPrepend(
+            "start",
+            listPrepend("end", listPrepend("thickness", $List$Empty$const)),
+          ),
         ),
       ],
-      listPrepend(
-        [
-          "Path",
-          /* @__PURE__ */ listPrepend(
-            "shape",
-            listPrepend(
-              "start",
-              listPrepend("end", listPrepend("thickness", $List$Empty$const)),
-            ),
-          ),
-        ],
-        $List$Empty$const,
-      ),
+      $List$Empty$const,
     ),
   ),
 );
