@@ -60,7 +60,7 @@ export const LineColor$LineColor$saved = (value) => value.saved;
 export const LineColor$LineColor$3 = (value) => value.saved;
 
 export class Model extends $CustomType {
-  constructor(source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note, my_themes) {
+  constructor(source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note, my_themes, asking_reset) {
     super();
     this.source = source;
     this.code_open = code_open;
@@ -78,9 +78,10 @@ export class Model extends $CustomType {
     this.theme = theme;
     this.theme_note = theme_note;
     this.my_themes = my_themes;
+    this.asking_reset = asking_reset;
   }
 }
-export const Model$Model = (source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note, my_themes) =>
+export const Model$Model = (source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note, my_themes, asking_reset) =>
   new Model(source,
   code_open,
   error,
@@ -96,7 +97,8 @@ export const Model$Model = (source, code_open, error, shape_slider, speed, drawi
   welcome,
   theme,
   theme_note,
-  my_themes);
+  my_themes,
+  asking_reset);
 export const Model$isModel = (value) => value instanceof Model;
 export const Model$Model$source = (value) => value.source;
 export const Model$Model$0 = (value) => value.source;
@@ -130,6 +132,8 @@ export const Model$Model$theme_note = (value) => value.theme_note;
 export const Model$Model$14 = (value) => value.theme_note;
 export const Model$Model$my_themes = (value) => value.my_themes;
 export const Model$Model$15 = (value) => value.my_themes;
+export const Model$Model$asking_reset = (value) => value.asking_reset;
+export const Model$Model$16 = (value) => value.asking_reset;
 
 export class SetCode extends $CustomType {
   constructor($0) {
@@ -242,6 +246,21 @@ export class SkipTutorial extends $CustomType {}
 export const Msg$SkipTutorial$const = new SkipTutorial();
 export const Msg$SkipTutorial = () => Msg$SkipTutorial$const;
 export const Msg$isSkipTutorial = (value) => value instanceof SkipTutorial;
+
+export class AskReset extends $CustomType {}
+export const Msg$AskReset$const = new AskReset();
+export const Msg$AskReset = () => Msg$AskReset$const;
+export const Msg$isAskReset = (value) => value instanceof AskReset;
+
+export class CancelReset extends $CustomType {}
+export const Msg$CancelReset$const = new CancelReset();
+export const Msg$CancelReset = () => Msg$CancelReset$const;
+export const Msg$isCancelReset = (value) => value instanceof CancelReset;
+
+export class ConfirmReset extends $CustomType {}
+export const Msg$ConfirmReset$const = new ConfirmReset();
+export const Msg$ConfirmReset = () => Msg$ConfirmReset$const;
+export const Msg$isConfirmReset = (value) => value instanceof ConfirmReset;
 
 export class Play extends $CustomType {}
 export const Msg$Play$const = new Play();
@@ -440,6 +459,7 @@ function run(model, on_error) {
         model.theme,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
       $effect.from(
         (_) => {
@@ -475,6 +495,7 @@ function run(model, on_error) {
         model.theme,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
       $effect.from(
         (_) => {
@@ -509,6 +530,7 @@ function open(model, name, source) {
       model.theme,
       model.theme_note,
       model.my_themes,
+      model.asking_reset,
     ),
     OnError$ClearCanvas$const,
   );
@@ -898,6 +920,7 @@ export function init(_) {
       "",
       "",
       my_themes,
+      false,
     ),
     name$1,
     source,
@@ -1085,6 +1108,7 @@ export function update(model, msg) {
         model.theme,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
       OnError$KeepDrawing$const,
     );
@@ -1117,6 +1141,7 @@ export function update(model, msg) {
           model.theme,
           model.theme_note,
           model.my_themes,
+          model.asking_reset,
         ),
         $effect.from(
           (dispatch) => {
@@ -1162,6 +1187,7 @@ export function update(model, msg) {
           model.theme,
           model.theme_note,
           model.my_themes,
+          model.asking_reset,
         ),
         name$1,
         source,
@@ -1188,6 +1214,7 @@ export function update(model, msg) {
           model.theme,
           model.theme_note,
           model.my_themes,
+          model.asking_reset,
         ),
         name$1,
         new_drawing_code,
@@ -1212,6 +1239,7 @@ export function update(model, msg) {
         model.theme,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
       $effect.none(),
     ];
@@ -1242,6 +1270,7 @@ export function update(model, msg) {
             model.theme,
             model.theme_note,
             model.my_themes,
+            model.asking_reset,
           ),
           OnError$KeepDrawing$const,
         );
@@ -1272,6 +1301,7 @@ export function update(model, msg) {
           model.theme,
           model.theme_note,
           model.my_themes,
+          model.asking_reset,
         ),
       );
     } else {
@@ -1315,6 +1345,7 @@ export function update(model, msg) {
           model.theme,
           model.theme_note,
           model.my_themes,
+          model.asking_reset,
         );
         return [
           model$1,
@@ -1356,6 +1387,7 @@ export function update(model, msg) {
       model.theme,
       model.theme_note,
       model.my_themes,
+      model.asking_reset,
     );
     return [model$1, save(model$1)];
   } else if (msg instanceof SetTheme) {
@@ -1378,6 +1410,7 @@ export function update(model, msg) {
         text,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
       $effect.none(),
     ];
@@ -1410,6 +1443,7 @@ export function update(model, msg) {
         model.theme,
         name + " colors",
         model.my_themes,
+        model.asking_reset,
       );
       return [
         model$1,
@@ -1440,6 +1474,7 @@ export function update(model, msg) {
           model.theme,
           (("No theme called \"" + description) + "\" yet. Set the three colors with the sliders, then save ") + "them as that theme.",
           model.my_themes,
+          model.asking_reset,
         ),
         $effect.none(),
       ];
@@ -1488,6 +1523,7 @@ export function update(model, msg) {
           without_theme(model.my_themes, name),
           listPrepend(theme, $List$Empty$const),
         ),
+        model.asking_reset,
       );
       return [model$1, save(model$1)];
     }
@@ -1510,6 +1546,7 @@ export function update(model, msg) {
       model.theme,
       ("Deleted your theme \"" + name) + "\".",
       without_theme(model.my_themes, name),
+      model.asking_reset,
     );
     return [model$1, save(model$1)];
   } else if (msg instanceof StartTutorial) {
@@ -1530,6 +1567,7 @@ export function update(model, msg) {
       model.theme,
       model.theme_note,
       model.my_themes,
+      model.asking_reset,
     );
     let $ = model$1.drawing === tutorial_name;
     let $1 = $list.key_find(model$1.drawings, tutorial_name);
@@ -1557,8 +1595,82 @@ export function update(model, msg) {
       model.theme,
       model.theme_note,
       model.my_themes,
+      model.asking_reset,
     );
     return [model$1, save(model$1)];
+  } else if (msg instanceof AskReset) {
+    return [
+      new Model(
+        model.source,
+        model.code_open,
+        model.error,
+        model.shape_slider,
+        model.speed,
+        model.drawings,
+        model.drawing,
+        model.new_picks,
+        model.notice,
+        model.colors,
+        model.paths,
+        model.paused,
+        model.welcome,
+        model.theme,
+        model.theme_note,
+        model.my_themes,
+        true,
+      ),
+      $effect.none(),
+    ];
+  } else if (msg instanceof CancelReset) {
+    return [
+      new Model(
+        model.source,
+        model.code_open,
+        model.error,
+        model.shape_slider,
+        model.speed,
+        model.drawings,
+        model.drawing,
+        model.new_picks,
+        model.notice,
+        model.colors,
+        model.paths,
+        model.paused,
+        model.welcome,
+        model.theme,
+        model.theme_note,
+        model.my_themes,
+        false,
+      ),
+      $effect.none(),
+    ];
+  } else if (msg instanceof ConfirmReset) {
+    $data.storage_set(storage_key, "");
+    let $ = init(undefined);
+    let fresh = $[0];
+    let effects = $[1];
+    return [
+      new Model(
+        fresh.source,
+        fresh.code_open,
+        fresh.error,
+        fresh.shape_slider,
+        fresh.speed,
+        fresh.drawings,
+        fresh.drawing,
+        model.new_picks + 1,
+        fresh.notice,
+        fresh.colors,
+        fresh.paths,
+        fresh.paused,
+        fresh.welcome,
+        fresh.theme,
+        fresh.theme_note,
+        fresh.my_themes,
+        fresh.asking_reset,
+      ),
+      effects,
+    ];
   } else if (msg instanceof Play) {
     return with_speed(
       new Model(
@@ -1578,6 +1690,7 @@ export function update(model, msg) {
         model.theme,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
     );
   } else if (msg instanceof Pause) {
@@ -1599,6 +1712,7 @@ export function update(model, msg) {
         model.theme,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
     );
   } else if (msg instanceof Reset) {
@@ -1622,9 +1736,170 @@ export function update(model, msg) {
         model.theme,
         model.theme_note,
         model.my_themes,
+        model.asking_reset,
       ),
       $effect.none(),
     ];
+  }
+}
+
+function view_reset(model) {
+  let $ = model.asking_reset;
+  if ($) {
+    return $html.div(
+      listPrepend(
+        $attr.styles(
+          listPrepend(
+            ["position", "fixed"],
+            listPrepend(
+              ["inset", "0"],
+              listPrepend(
+                ["z-index", "100"],
+                listPrepend(
+                  ["display", "flex"],
+                  listPrepend(
+                    ["align-items", "center"],
+                    listPrepend(
+                      ["justify-content", "center"],
+                      listPrepend(
+                        ["background", "rgba(0, 0, 0, 0.5)"],
+                        $List$Empty$const,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        $List$Empty$const,
+      ),
+      listPrepend(
+        $html.div(
+          listPrepend(
+            $attr.role("alertdialog"),
+            listPrepend(
+              $attr.styles(
+                listPrepend(
+                  ["display", "flex"],
+                  listPrepend(
+                    ["flex-direction", "column"],
+                    listPrepend(
+                      ["gap", "14px"],
+                      listPrepend(
+                        ["max-width", "380px"],
+                        listPrepend(
+                          ["padding", "18px 20px"],
+                          listPrepend(
+                            ["background", "#1a1a3e"],
+                            listPrepend(
+                              ["border", "1px solid #4a4a8a"],
+                              listPrepend(
+                                ["border-radius", "8px"],
+                                listPrepend(
+                                  ["line-height", "1.4"],
+                                  $List$Empty$const,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              $List$Empty$const,
+            ),
+          ),
+          listPrepend(
+            $html.span(
+              $List$Empty$const,
+              listPrepend(
+                $html.text(
+                  (("Erase everything saved in this browser? Your drawings and " + "edits, your colors and your themes will be deleted, and ") + "the app will start again with its examples. This can't ") + "be undone.",
+                ),
+                $List$Empty$const,
+              ),
+            ),
+            listPrepend(
+              $html.div(
+                listPrepend(
+                  $attr.styles(
+                    listPrepend(
+                      ["display", "flex"],
+                      listPrepend(
+                        ["justify-content", "flex-end"],
+                        listPrepend(["gap", "8px"], $List$Empty$const),
+                      ),
+                    ),
+                  ),
+                  $List$Empty$const,
+                ),
+                listPrepend(
+                  $html.button(
+                    listPrepend(
+                      $attr.class$("icon-btn"),
+                      listPrepend(
+                        $attr.attribute("data-test-id", "reset-cancel"),
+                        listPrepend(
+                          $attr.style("width", "auto"),
+                          listPrepend(
+                            $attr.autofocus(true),
+                            listPrepend(
+                              $event.on_click(Msg$CancelReset$const),
+                              $List$Empty$const,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    listPrepend($html.text("Cancel"), $List$Empty$const),
+                  ),
+                  listPrepend(
+                    $html.button(
+                      listPrepend(
+                        $attr.class$("icon-btn"),
+                        listPrepend(
+                          $attr.attribute("data-test-id", "reset-confirm"),
+                          listPrepend(
+                            $attr.styles(
+                              listPrepend(
+                                ["width", "auto"],
+                                listPrepend(
+                                  ["background", "#b3261e"],
+                                  listPrepend(
+                                    ["color", "#ffffff"],
+                                    $List$Empty$const,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            listPrepend(
+                              $event.on_click(Msg$ConfirmReset$const),
+                              $List$Empty$const,
+                            ),
+                          ),
+                        ),
+                      ),
+                      listPrepend(
+                        $html.text("Erase everything"),
+                        $List$Empty$const,
+                      ),
+                    ),
+                    $List$Empty$const,
+                  ),
+                ),
+              ),
+              $List$Empty$const,
+            ),
+          ),
+        ),
+        $List$Empty$const,
+      ),
+    );
+  } else {
+    return $element.none();
   }
 }
 
@@ -2715,7 +2990,45 @@ function view_drawing_select(model) {
       ],
       listPrepend(
         ["menu-" + $int.to_string(model.new_picks), view_drawing_menu(model)],
-        $List$Empty$const,
+        listPrepend(
+          [
+            "reset",
+            $html.button(
+              listPrepend(
+                $attr.type_("button"),
+                listPrepend(
+                  $attr.class$("icon-btn"),
+                  listPrepend(
+                    $attr.attribute("data-test-id", "reset-all"),
+                    listPrepend(
+                      $attr.attribute(
+                        "title",
+                        "Erase everything saved in this browser and start again",
+                      ),
+                      listPrepend(
+                        $attr.styles(
+                          listPrepend(
+                            ["width", "auto"],
+                            listPrepend(
+                              ["font-size", "12px"],
+                              $List$Empty$const,
+                            ),
+                          ),
+                        ),
+                        listPrepend(
+                          $event.on_click(Msg$AskReset$const),
+                          $List$Empty$const,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              listPrepend($html.text("Reset all…"), $List$Empty$const),
+            ),
+          ],
+          $List$Empty$const,
+        ),
       ),
     ),
   );
@@ -2777,7 +3090,10 @@ export function view(model) {
       ),
       listPrepend(
         view_anim(model),
-        listPrepend(view_notice(model), $List$Empty$const),
+        listPrepend(
+          view_notice(model),
+          listPrepend(view_reset(model), $List$Empty$const),
+        ),
       ),
     ),
   );
@@ -2791,15 +3107,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      1601,
+      1726,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 53633,
-        end: 53682,
-        pattern_start: 53644,
-        pattern_end: 53649
+        start: 57951,
+        end: 58000,
+        pattern_start: 57962,
+        pattern_end: 57967
       }
     )
   }
