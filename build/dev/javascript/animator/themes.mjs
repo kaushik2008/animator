@@ -3,6 +3,8 @@ import * as $int from "../gleam_stdlib/gleam/int.mjs";
 import * as $list from "../gleam_stdlib/gleam/list.mjs";
 import * as $string from "../gleam_stdlib/gleam/string.mjs";
 import {
+  Ok,
+  Error,
   toList,
   List$Empty$const as $List$Empty$const,
   prepend as listPrepend,
@@ -582,29 +584,6 @@ export const all = /* @__PURE__ */ toList([
   ),
 ]);
 
-function from_letters(words) {
-  let _block;
-  let _pipe = $string.join(words, " ");
-  let _pipe$1 = $string.to_utf_codepoints(_pipe);
-  _block = $list.fold(
-    _pipe$1,
-    7,
-    (number, letter) => {
-      return (number * 31 + $string.utf_codepoint_to_int(letter)) % 360_000;
-    },
-  );
-  let number = _block;
-  let hue = number % 360;
-  let gap = 90 + (((globalThis.Math.trunc(number / 360))) % 61);
-  return listPrepend(
-    [hue, 85, 65],
-    listPrepend(
-      [(hue + gap) % 360, 85, 65],
-      listPrepend([(hue + gap * 2) % 360, 85, 65], $List$Empty$const),
-    ),
-  );
-}
-
 function matches(words, keyword) {
   let $ = $string.contains(keyword, " ");
   if ($) {
@@ -644,16 +623,14 @@ function words(description) {
 }
 
 /**
- * The three colours for a description, and the name of the theme they come
- * from. When no theme matches, the name is "" and the colours are worked out
- * from the letters of the description, so the same words always give the same
- * colours.
+ * The theme that a description calls for: the one with the most keywords in
+ * it, or an Error if none of them has any.
  */
-export function colors_for(description) {
+export function find(description) {
   let words$1 = words(description);
   let best = $list.fold(
     all,
-    [0, new Theme("", $List$Empty$const, $List$Empty$const)],
+    [0, new Error(undefined)],
     (best, theme) => {
       let score = $list.count(
         theme.keywords,
@@ -661,18 +638,13 @@ export function colors_for(description) {
       );
       let $ = score > best[0];
       if ($) {
-        return [score, theme];
+        return [score, new Ok(theme)];
       } else {
         return best;
       }
     },
   );
-  if (best[0] === 0) {
-    return ["", from_letters(words$1)];
-  } else {
-    let theme = best[1];
-    return [theme.name, theme.colors];
-  }
+  return best[1];
 }
 
 /**

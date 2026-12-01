@@ -60,7 +60,7 @@ export const LineColor$LineColor$saved = (value) => value.saved;
 export const LineColor$LineColor$3 = (value) => value.saved;
 
 export class Model extends $CustomType {
-  constructor(source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note) {
+  constructor(source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note, my_themes) {
     super();
     this.source = source;
     this.code_open = code_open;
@@ -77,9 +77,10 @@ export class Model extends $CustomType {
     this.welcome = welcome;
     this.theme = theme;
     this.theme_note = theme_note;
+    this.my_themes = my_themes;
   }
 }
-export const Model$Model = (source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note) =>
+export const Model$Model = (source, code_open, error, shape_slider, speed, drawings, drawing, new_picks, notice, colors, paths, paused, welcome, theme, theme_note, my_themes) =>
   new Model(source,
   code_open,
   error,
@@ -94,7 +95,8 @@ export const Model$Model = (source, code_open, error, shape_slider, speed, drawi
   paused,
   welcome,
   theme,
-  theme_note);
+  theme_note,
+  my_themes);
 export const Model$isModel = (value) => value instanceof Model;
 export const Model$Model$source = (value) => value.source;
 export const Model$Model$0 = (value) => value.source;
@@ -126,6 +128,8 @@ export const Model$Model$theme = (value) => value.theme;
 export const Model$Model$13 = (value) => value.theme;
 export const Model$Model$theme_note = (value) => value.theme_note;
 export const Model$Model$14 = (value) => value.theme_note;
+export const Model$Model$my_themes = (value) => value.my_themes;
+export const Model$Model$15 = (value) => value.my_themes;
 
 export class SetCode extends $CustomType {
   constructor($0) {
@@ -219,6 +223,16 @@ export const Msg$ApplyTheme$const = new ApplyTheme();
 export const Msg$ApplyTheme = () => Msg$ApplyTheme$const;
 export const Msg$isApplyTheme = (value) => value instanceof ApplyTheme;
 
+export class SaveTheme extends $CustomType {}
+export const Msg$SaveTheme$const = new SaveTheme();
+export const Msg$SaveTheme = () => Msg$SaveTheme$const;
+export const Msg$isSaveTheme = (value) => value instanceof SaveTheme;
+
+export class DeleteTheme extends $CustomType {}
+export const Msg$DeleteTheme$const = new DeleteTheme();
+export const Msg$DeleteTheme = () => Msg$DeleteTheme$const;
+export const Msg$isDeleteTheme = (value) => value instanceof DeleteTheme;
+
 export class StartTutorial extends $CustomType {}
 export const Msg$StartTutorial$const = new StartTutorial();
 export const Msg$StartTutorial = () => Msg$StartTutorial$const;
@@ -250,12 +264,13 @@ export const Msg$ToggleCode = () => Msg$ToggleCode$const;
 export const Msg$isToggleCode = (value) => value instanceof ToggleCode;
 
 class Saved extends $CustomType {
-  constructor(open, drawings, colors, welcomed) {
+  constructor(open, drawings, colors, welcomed, my_themes) {
     super();
     this.open = open;
     this.drawings = drawings;
     this.colors = colors;
     this.welcomed = welcomed;
+    this.my_themes = my_themes;
   }
 }
 
@@ -424,6 +439,7 @@ function run(model, on_error) {
         model.welcome,
         model.theme,
         model.theme_note,
+        model.my_themes,
       ),
       $effect.from(
         (_) => {
@@ -458,6 +474,7 @@ function run(model, on_error) {
         model.welcome,
         model.theme,
         model.theme_note,
+        model.my_themes,
       ),
       $effect.from(
         (_) => {
@@ -491,6 +508,7 @@ function open(model, name, source) {
       model.welcome,
       model.theme,
       model.theme_note,
+      model.my_themes,
     ),
     OnError$ClearCanvas$const,
   );
@@ -505,6 +523,68 @@ function open(model, name, source) {
       ),
     ),
   ];
+}
+
+function decode_theme(value) {
+  return $result.try$(
+    $string.split_once(value, " | "),
+    (_use0) => {
+      let colors = _use0[0];
+      let name = _use0[1];
+      return $result.try$(
+        $list.try_map(
+          $string.split(colors, ", "),
+          (color) => {
+            let $ = $list.try_map($string.split(color, " "), $int.parse);
+            if ($ instanceof Ok) {
+              let $1 = $[0];
+              if ($1 instanceof $Empty) {
+                return new Error(undefined);
+              } else {
+                let $2 = $1.tail;
+                if ($2 instanceof $Empty) {
+                  return new Error(undefined);
+                } else {
+                  let $3 = $2.tail;
+                  if ($3 instanceof $Empty) {
+                    return new Error(undefined);
+                  } else if ($3.tail instanceof $Empty) {
+                    let hue = $1.head;
+                    let saturation = $2.head;
+                    let lightness = $3.head;
+                    return new Ok([hue, saturation, lightness]);
+                  } else {
+                    return new Error(undefined);
+                  }
+                }
+              }
+            } else {
+              return new Error(undefined);
+            }
+          },
+        ),
+        (colors) => {
+          if (colors instanceof $Empty) {
+            return new Error(undefined);
+          } else {
+            let $ = colors.tail;
+            if ($ instanceof $Empty) {
+              return new Error(undefined);
+            } else {
+              let $1 = $.tail;
+              if ($1 instanceof $Empty) {
+                return new Error(undefined);
+              } else if ($1.tail instanceof $Empty) {
+                return new Ok([name, colors]);
+              } else {
+                return new Error(undefined);
+              }
+            }
+          }
+        },
+      );
+    },
+  );
 }
 
 function decode_colors(line) {
@@ -718,11 +798,26 @@ function decode_saved(text) {
               _block = default_colors;
             }
             let colors = _block;
+            let my_themes = $list.fold(
+              fields,
+              $List$Empty$const,
+              (my_themes, field) => {
+                let $4 = field[0];
+                let $5 = decode_theme(field[1]);
+                if ($5 instanceof Ok && $4 === "theme") {
+                  let theme = $5[0];
+                  return listPrepend(theme, my_themes);
+                } else {
+                  return my_themes;
+                }
+              },
+            );
             return new Saved(
               open$1,
               drawings,
               colors,
               isEqual($list.key_find(fields, "welcome"), new Ok("seen")),
+              my_themes,
             );
           },
         );
@@ -738,13 +833,14 @@ export function init(_) {
   let _pipe = $result.try$($data.storage_get(storage_key), decode_saved);
   _block = $result.unwrap(
     _pipe,
-    new Saved("", $List$Empty$const, default_colors, false),
+    new Saved("", $List$Empty$const, default_colors, false, $List$Empty$const),
   );
   let $ = _block;
   let name = $.open;
   let drawings = $.drawings;
   let colors = $.colors;
   let welcomed = $.welcomed;
+  let my_themes = $.my_themes;
   let drawings$1 = $list.filter(
     drawings,
     (entry) => {
@@ -801,10 +897,26 @@ export function init(_) {
       !welcomed,
       "",
       "",
+      my_themes,
     ),
     name$1,
     source,
   );
+}
+
+function encode_theme(theme) {
+  let colors = $list.map(
+    theme[1],
+    (color) => {
+      let _pipe = listPrepend(
+        color[0],
+        listPrepend(color[1], listPrepend(color[2], $List$Empty$const)),
+      );
+      let _pipe$1 = $list.map(_pipe, $int.to_string);
+      return $string.join(_pipe$1, " ");
+    },
+  );
+  return (("\ntheme: " + $string.join(colors, ", ")) + " | ") + theme[0];
 }
 
 function encode_saved(saved) {
@@ -845,7 +957,7 @@ function encode_saved(saved) {
       return ((((("drawing: " + name) + "\nbytes: ") + size) + "\n") + code) + "\n";
     },
   );
-  return ((((((storage_header + "\nopen: ") + saved.open) + "\ncolors: ") + $string.join(
+  return (((((((storage_header + "\nopen: ") + saved.open) + "\ncolors: ") + $string.join(
     colors,
     ", ",
   )) + (() => {
@@ -855,12 +967,20 @@ function encode_saved(saved) {
     } else {
       return "";
     }
-  })()) + "\n") + $string.concat(entries);
+  })()) + $string.concat($list.map(saved.my_themes, encode_theme))) + "\n") + $string.concat(
+    entries,
+  );
 }
 
 function save(model) {
   let text = encode_saved(
-    new Saved(model.drawing, model.drawings, model.colors, !model.welcome),
+    new Saved(
+      model.drawing,
+      model.drawings,
+      model.colors,
+      !model.welcome,
+      model.my_themes,
+    ),
   );
   return $effect.from((_) => { return $data.storage_set(storage_key, text); });
 }
@@ -889,9 +1009,35 @@ function with_speed(model) {
   return [model, $effect.from((_) => { return $render.set_speed(rate); })];
 }
 
+function without_theme(my_themes, name) {
+  let name$1 = $string.lowercase($string.trim(name));
+  return $list.filter(
+    my_themes,
+    (theme) => { return $string.lowercase(theme[0]) !== name$1; },
+  );
+}
+
 function recolor(model) {
   let paths = color_paths(model.paths, model.colors);
   return $effect.from((_) => { return $render.set_drawing(paths); });
+}
+
+function find_my_theme(my_themes, name) {
+  let name$1 = $string.lowercase($string.trim(name));
+  return $list.find(
+    my_themes,
+    (theme) => { return $string.lowercase(theme[0]) === name$1; },
+  );
+}
+
+function find_theme(model, description) {
+  let $ = find_my_theme(model.my_themes, description);
+  if ($ instanceof Ok) {
+    return $;
+  } else {
+    let _pipe = $themes.find(description);
+    return $result.map(_pipe, (theme) => { return [theme.name, theme.colors]; });
+  }
 }
 
 function set_color(colors, index, color) {
@@ -938,6 +1084,7 @@ export function update(model, msg) {
         model.welcome,
         model.theme,
         model.theme_note,
+        model.my_themes,
       ),
       OnError$KeepDrawing$const,
     );
@@ -969,6 +1116,7 @@ export function update(model, msg) {
           model.welcome,
           model.theme,
           model.theme_note,
+          model.my_themes,
         ),
         $effect.from(
           (dispatch) => {
@@ -1013,6 +1161,7 @@ export function update(model, msg) {
           model.welcome,
           model.theme,
           model.theme_note,
+          model.my_themes,
         ),
         name$1,
         source,
@@ -1038,6 +1187,7 @@ export function update(model, msg) {
           model.welcome,
           model.theme,
           model.theme_note,
+          model.my_themes,
         ),
         name$1,
         new_drawing_code,
@@ -1061,6 +1211,7 @@ export function update(model, msg) {
         model.welcome,
         model.theme,
         model.theme_note,
+        model.my_themes,
       ),
       $effect.none(),
     ];
@@ -1090,6 +1241,7 @@ export function update(model, msg) {
             model.welcome,
             model.theme,
             model.theme_note,
+            model.my_themes,
           ),
           OnError$KeepDrawing$const,
         );
@@ -1119,6 +1271,7 @@ export function update(model, msg) {
           model.welcome,
           model.theme,
           model.theme_note,
+          model.my_themes,
         ),
       );
     } else {
@@ -1161,6 +1314,7 @@ export function update(model, msg) {
           model.welcome,
           model.theme,
           model.theme_note,
+          model.my_themes,
         );
         return [
           model$1,
@@ -1201,6 +1355,7 @@ export function update(model, msg) {
       model.welcome,
       model.theme,
       model.theme_note,
+      model.my_themes,
     );
     return [model$1, save(model$1)];
   } else if (msg instanceof SetTheme) {
@@ -1222,25 +1377,18 @@ export function update(model, msg) {
         model.welcome,
         text,
         model.theme_note,
+        model.my_themes,
       ),
       $effect.none(),
     ];
   } else if (msg instanceof ApplyTheme) {
     let $ = $string.trim(model.theme);
+    let $1 = find_theme(model, model.theme);
     if ($ === "") {
       return [model, $effect.none()];
-    } else {
-      let description = $;
-      let $1 = $themes.colors_for(description);
-      let name = $1[0];
-      let colors = $1[1];
-      let _block;
-      if (name === "") {
-        _block = "no theme matched, so these come from your words";
-      } else {
-        _block = name + " colors";
-      }
-      let note = _block;
+    } else if ($1 instanceof Ok) {
+      let name = $1[0][0];
+      let colors = $1[0][1];
       let colors$1 = $list.map(
         colors,
         (color) => { return new LineColor(color[0], color[1], color[2], true); },
@@ -1260,7 +1408,8 @@ export function update(model, msg) {
         model.paused,
         model.welcome,
         model.theme,
-        note,
+        name + " colors",
+        model.my_themes,
       );
       return [
         model$1,
@@ -1271,7 +1420,98 @@ export function update(model, msg) {
           ),
         ),
       ];
+    } else {
+      let description = $;
+      return [
+        new Model(
+          model.source,
+          model.code_open,
+          model.error,
+          model.shape_slider,
+          model.speed,
+          model.drawings,
+          model.drawing,
+          model.new_picks,
+          model.notice,
+          model.colors,
+          model.paths,
+          model.paused,
+          model.welcome,
+          model.theme,
+          (("No theme called \"" + description) + "\" yet. Set the three colors with the sliders, then save ") + "them as that theme.",
+          model.my_themes,
+        ),
+        $effect.none(),
+      ];
     }
+  } else if (msg instanceof SaveTheme) {
+    let $ = $string.trim(model.theme);
+    if ($ === "") {
+      return [model, $effect.none()];
+    } else {
+      let name = $;
+      let colors = $list.map(
+        model.colors,
+        (color) => {
+          return new LineColor(
+            color.hue,
+            color.saturation,
+            color.lightness,
+            true,
+          );
+        },
+      );
+      let theme = [
+        name,
+        $list.map(
+          colors,
+          (color) => { return [color.hue, color.saturation, color.lightness]; },
+        ),
+      ];
+      let model$1 = new Model(
+        model.source,
+        model.code_open,
+        model.error,
+        model.shape_slider,
+        model.speed,
+        model.drawings,
+        model.drawing,
+        model.new_picks,
+        model.notice,
+        colors,
+        model.paths,
+        model.paused,
+        model.welcome,
+        model.theme,
+        ("Saved your theme \"" + name) + "\".",
+        $list.append(
+          without_theme(model.my_themes, name),
+          listPrepend(theme, $List$Empty$const),
+        ),
+      );
+      return [model$1, save(model$1)];
+    }
+  } else if (msg instanceof DeleteTheme) {
+    let name = $string.trim(model.theme);
+    let model$1 = new Model(
+      model.source,
+      model.code_open,
+      model.error,
+      model.shape_slider,
+      model.speed,
+      model.drawings,
+      model.drawing,
+      model.new_picks,
+      model.notice,
+      model.colors,
+      model.paths,
+      model.paused,
+      model.welcome,
+      model.theme,
+      ("Deleted your theme \"" + name) + "\".",
+      without_theme(model.my_themes, name),
+    );
+    return [model$1, save(model$1)];
   } else if (msg instanceof StartTutorial) {
     let model$1 = new Model(
       model.source,
@@ -1289,6 +1529,7 @@ export function update(model, msg) {
       false,
       model.theme,
       model.theme_note,
+      model.my_themes,
     );
     let $ = model$1.drawing === tutorial_name;
     let $1 = $list.key_find(model$1.drawings, tutorial_name);
@@ -1315,6 +1556,7 @@ export function update(model, msg) {
       false,
       model.theme,
       model.theme_note,
+      model.my_themes,
     );
     return [model$1, save(model$1)];
   } else if (msg instanceof Play) {
@@ -1335,6 +1577,7 @@ export function update(model, msg) {
         model.welcome,
         model.theme,
         model.theme_note,
+        model.my_themes,
       ),
     );
   } else if (msg instanceof Pause) {
@@ -1355,6 +1598,7 @@ export function update(model, msg) {
         model.welcome,
         model.theme,
         model.theme_note,
+        model.my_themes,
       ),
     );
   } else if (msg instanceof Reset) {
@@ -1377,6 +1621,7 @@ export function update(model, msg) {
         model.welcome,
         model.theme,
         model.theme_note,
+        model.my_themes,
       ),
       $effect.none(),
     ];
@@ -1493,7 +1738,37 @@ function view_notice(model) {
   }
 }
 
+function view_theme_button(test_id, label, msg) {
+  return $html.button(
+    listPrepend(
+      $attr.type_("button"),
+      listPrepend(
+        $attr.class$("icon-btn"),
+        listPrepend(
+          $attr.attribute("data-test-id", test_id),
+          listPrepend(
+            $attr.styles(
+              listPrepend(
+                ["width", "auto"],
+                listPrepend(["font-size", "12px"], $List$Empty$const),
+              ),
+            ),
+            listPrepend($event.on_click(msg), $List$Empty$const),
+          ),
+        ),
+      ),
+    ),
+    listPrepend($html.text(label), $List$Empty$const),
+  );
+}
+
 function view_theme(model) {
+  let named = $string.trim(model.theme) !== "";
+  let mine = $result.is_ok(find_my_theme(model.my_themes, model.theme));
+  let suggestions = $list.append(
+    $list.map(model.my_themes, (theme) => { return theme[0]; }),
+    $list.map($themes.all, (theme) => { return theme.name; }),
+  );
   return $html.form(
     listPrepend(
       $attr.styles(
@@ -1539,24 +1814,30 @@ function view_theme(model) {
                   listPrepend(
                     $attr.value(model.theme),
                     listPrepend(
-                      $attr.styles(
+                      $attr.attribute("list", "theme-list"),
+                      listPrepend(
+                        $attr.autocomplete("off"),
                         listPrepend(
-                          ["flex", "1"],
-                          listPrepend(
-                            ["min-width", "200px"],
+                          $attr.styles(
                             listPrepend(
-                              ["padding", "4px 8px"],
+                              ["flex", "1"],
                               listPrepend(
-                                ["background", "#2a2a4a"],
+                                ["min-width", "200px"],
                                 listPrepend(
-                                  ["color", "#d4c5a0"],
+                                  ["padding", "4px 8px"],
                                   listPrepend(
-                                    ["border", "1px solid #4a4a8a"],
+                                    ["background", "#2a2a4a"],
                                     listPrepend(
-                                      ["border-radius", "4px"],
+                                      ["color", "#d4c5a0"],
                                       listPrepend(
-                                        ["font-size", "14px"],
-                                        $List$Empty$const,
+                                        ["border", "1px solid #4a4a8a"],
+                                        listPrepend(
+                                          ["border-radius", "4px"],
+                                          listPrepend(
+                                            ["font-size", "14px"],
+                                            $List$Empty$const,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1564,13 +1845,13 @@ function view_theme(model) {
                               ),
                             ),
                           ),
+                          listPrepend(
+                            $event.on_input(
+                              (var0) => { return new SetTheme(var0); },
+                            ),
+                            $List$Empty$const,
+                          ),
                         ),
-                      ),
-                      listPrepend(
-                        $event.on_input(
-                          (var0) => { return new SetTheme(var0); },
-                        ),
-                        $List$Empty$const,
                       ),
                     ),
                   ),
@@ -1602,14 +1883,73 @@ function view_theme(model) {
             listPrepend($html.text("Set colors"), $List$Empty$const),
           ),
           listPrepend(
-            $html.span(
+            (() => {
+              if (named) {
+                if (mine) {
+                  return view_theme_button(
+                    "theme-save",
+                    "Update theme",
+                    Msg$SaveTheme$const,
+                  );
+                } else {
+                  return view_theme_button(
+                    "theme-save",
+                    "Save as theme",
+                    Msg$SaveTheme$const,
+                  );
+                }
+              } else {
+                return $element.none();
+              }
+            })(),
+            listPrepend(
+              (() => {
+                if (mine) {
+                  return view_theme_button(
+                    "theme-delete",
+                    "Delete theme",
+                    Msg$DeleteTheme$const,
+                  );
+                } else {
+                  return $element.none();
+                }
+              })(),
               listPrepend(
-                $attr.attribute("data-test-id", "theme-note"),
-                listPrepend($attr.style("font-size", "12px"), $List$Empty$const),
+                $html.datalist(
+                  listPrepend($attr.id("theme-list"), $List$Empty$const),
+                  $list.map(
+                    suggestions,
+                    (name) => {
+                      return $html.option(
+                        listPrepend($attr.value(name), $List$Empty$const),
+                        "",
+                      );
+                    },
+                  ),
+                ),
+                listPrepend(
+                  $html.span(
+                    listPrepend(
+                      $attr.attribute("data-test-id", "theme-note"),
+                      listPrepend(
+                        $attr.styles(
+                          listPrepend(
+                            ["flex-basis", "100%"],
+                            listPrepend(
+                              ["font-size", "12px"],
+                              $List$Empty$const,
+                            ),
+                          ),
+                        ),
+                        $List$Empty$const,
+                      ),
+                    ),
+                    listPrepend($html.text(model.theme_note), $List$Empty$const),
+                  ),
+                  $List$Empty$const,
+                ),
               ),
-              listPrepend($html.text(model.theme_note), $List$Empty$const),
             ),
-            $List$Empty$const,
           ),
         ),
       ),
@@ -2451,15 +2791,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      1428,
+      1601,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 47392,
-        end: 47441,
-        pattern_start: 47403,
-        pattern_end: 47408
+        start: 53633,
+        end: 53682,
+        pattern_start: 53644,
+        pattern_end: 53649
       }
     )
   }
